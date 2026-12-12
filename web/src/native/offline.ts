@@ -157,6 +157,8 @@ const CATALOG = [
   "profileImage",
   "playLog",
   "profileSettings",
+  // Out of reach: the release's files straight from GitHub, as on the device alone (each with its own link).
+  "appUpdates",
 ] as const;
 
 /** Changes that name a playlist by its id (first argument): one created offline gets the server's id. */
