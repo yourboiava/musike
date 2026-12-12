@@ -240,6 +240,8 @@ export function offlineCapable({ url, server, phone }: Options) {
   const local = phone(store);
 
   let online = true;
+  /** The server has answered since the app started (a request, or its health check). */
+  let answered = false;
   let since: number | null = null;
   /** Tries since the server went away, and whether that has been said (only after the quick tries). */
   let tries = 0;
@@ -363,6 +365,7 @@ export function offlineCapable({ url, server, phone }: Options) {
       try {
         const res = await within(nativeFetch(`${url}/api/health`, { headers: { "user-agent": "Musikava Android" } }), HEALTH_TIMEOUT_MS);
         const body = res.ok ? ((await res.json().catch(() => null)) as { ok?: unknown } | null) : null;
+        if (body?.ok === true) answered = true;
         return body?.ok === true;
       } catch {
         return false;
@@ -377,11 +380,16 @@ export function offlineCapable({ url, server, phone }: Options) {
   async function watched<T>(p: Promise<T>, patience: number): Promise<T> {
     let done = false;
     const settled = p.then(
-      () => void (done = true),
+      () => {
+        done = true;
+        answered = true;
+      },
       () => void (done = true),
     );
     const start = Date.now();
-    let wait = SLOW_MS;
+    // Until the server has answered once since the app started, its health is checked at once (one check for all the
+    // requests at start): a server out of reach at start sends the app to the phone in up to 3 s, not 7.
+    let wait = answered ? SLOW_MS : 0;
     for (;;) {
       await Promise.race([settled, sleep(wait)]);
       if (done) return p;
