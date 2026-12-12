@@ -137,7 +137,7 @@ const post = (url: string, cookie: string, body: unknown) =>
 const list = async (cookie: string): Promise<FileInfo[]> => ((await (await fetch(`${base}/api/files`, { headers: { cookie } })).json()) as { files: FileInfo[] }).files;
 
 before(async () => {
-  server = await startServer({ port: 41880, host: "127.0.0.1", portFallback: true });
+  server = await startServer({ port: 0, host: "127.0.0.1", portFallback: true });
   base = `http://127.0.0.1:${server.port}`;
   owner = cookieOf(await post("/api/auth/setup", "", { code: server.setupCode, username: "owner", password: "a long password" }));
   const made = (await (await post("/api/users", owner, { username: "friend", role: "user" })).json()) as { password: string };

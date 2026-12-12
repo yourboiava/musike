@@ -1,7 +1,7 @@
 import fs, { existsSync } from "node:fs";
 import path from "node:path";
 import { createHmac } from "node:crypto";
-import { createServer } from "node:net";
+import { createServer, type AddressInfo } from "node:net";
 import fastifyStatic from "@fastify/static";
 import Fastify, { type FastifyReply, type FastifyRequest } from "fastify";
 import {
@@ -1318,7 +1318,8 @@ export async function startServer(opts: StartOptions = {}): Promise<RunningServe
   // Not in the Windows app's own server (it picks a free port): it has no devices to update.
   const stopUpdates = keepsUpdates ? updates.keep() : () => {};
   return {
-    port,
+    // The port it listens on: the one asked for, or the system's pick when asked for 0 (the tests).
+    port: (app.server.address() as AddressInfo | null)?.port ?? port,
     tools: found,
     library: store.kind,
     accounts: !users ? "off" : users.needsSetup() ? "setup" : "on",

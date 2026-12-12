@@ -29,7 +29,7 @@ let owner = "";
 let guest = "";
 
 before(async () => {
-  server = await startServer({ port: 41880, host: "127.0.0.1", portFallback: true });
+  server = await startServer({ port: 0, host: "127.0.0.1", portFallback: true });
   base = `http://127.0.0.1:${server.port}`;
   owner = cookieOf(await fetch(`${base}/api/auth/setup`, json("", { code: server.setupCode, username: "ava", password: "a long password" })));
   const made = (await (await fetch(`${base}/api/users`, json(owner, { username: "bea", role: "user" }))).json()) as { password: string };

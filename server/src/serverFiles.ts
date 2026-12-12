@@ -342,9 +342,12 @@ export function serverFiles(db: Db, opts: FilesOptions) {
   const scan = () =>
     serial(async () => {
       const known = new Map((q.all.all() as Row[]).map((r) => [`${r.kind}\u0000${r.path}`, rowOf(r)]));
+      const empty = new Set<FileKind>();
       for (const kind of ["own", "saved"] as const) {
         await mkdir(roots[kind], { recursive: true }).catch(() => {});
-        for (const rel of await walk(roots[kind])) {
+        const found = await walk(roots[kind]);
+        if (!found.length) empty.add(kind);
+        for (const rel of found) {
           const key = `${kind}\u0000${rel}`;
           const row = known.get(key);
           known.delete(key);
@@ -365,6 +368,9 @@ export function serverFiles(db: Db, opts: FilesOptions) {
         }
       }
       for (const gone of known.values()) {
+        // A folder found empty while it has files listed is most likely not there (a disk not mounted, a volume
+        // missing), not emptied by hand: its files keep their ids, names and covers until it shows files again.
+        if (empty.has(gone.kind)) continue;
         q.remove.run(gone.id);
         await rm(path.join(coversDir, `${gone.id}.txt`), { force: true });
       }

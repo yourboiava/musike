@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { Readable } from "node:stream";
@@ -60,4 +60,24 @@ test("the same file sent again by the same person is the one already there, not 
   const bigger = await files.upload(me, "Song.mp3", Readable.from([Buffer.alloc(900, 0xbb)]));
   assert.notEqual(bigger.id, first.id);
   assert.equal(files.list(me).length, 2);
+});
+
+test("a music folder found empty (a disk not mounted) keeps its files listed; files gone from a folder that has others are dropped", async () => {
+  const dir = mkdtempSync(path.join(tmpdir(), "musikava-unmounted-"));
+  const musicDir = path.join(dir, "music");
+  mkdirSync(musicDir, { recursive: true });
+  writeFileSync(path.join(musicDir, "One.mp3"), Buffer.alloc(512, 0xaa));
+  writeFileSync(path.join(musicDir, "Two.mp3"), Buffer.alloc(512, 0xaa));
+  const files = serverFiles(await openDb(path.join(dir, "musikava.db")), { musicDir, savedDir: path.join(dir, "saved"), dataDir: dir });
+  await files.scan();
+  const before = files.list(me).map((f) => f.id).sort();
+  assert.equal(before.length, 2);
+
+  rmSync(musicDir, { recursive: true, force: true });
+  await files.scan();
+  assert.deepEqual(files.list(me).map((f) => f.id).sort(), before, "same ids, nothing dropped");
+
+  writeFileSync(path.join(musicDir, "One.mp3"), Buffer.alloc(512, 0xaa));
+  await files.scan();
+  assert.deepEqual(files.list(me).map((f) => f.title), ["One"]);
 });

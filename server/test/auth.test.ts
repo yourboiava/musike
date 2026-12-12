@@ -26,7 +26,7 @@ let base = "";
 let cookie = "";
 
 before(async () => {
-  server = await startServer({ port: 41870, host: "127.0.0.1", portFallback: true });
+  server = await startServer({ port: 0, host: "127.0.0.1", portFallback: true });
   base = `http://127.0.0.1:${server.port}`;
   const res = await fetch(`${base}/api/auth/setup`, {
     method: "POST",
