@@ -478,6 +478,18 @@ export function artistShelves(sections: any[]): ArtistShelf[] {
   return shelves;
 }
 
+/** An artist's songs as their shelf lists them, most played first. */
+const shelfSongs = (items: any[]): Track[] =>
+  byPlays(
+    uniqueTracks(
+      items.map((i) => {
+        const track = toTrack(i, "song");
+        const plays = playsOf(i);
+        return track && plays ? { ...track, plays } : track;
+      }),
+    ),
+  );
+
 const artistPage = cached(30 * MINUTE, async (key): Promise<ArtistPage> => {
   const { lang, id } = parseKey(key);
   const page = await withClient((yt) => yt.music.getArtist(id), lang).catch(() => {
@@ -497,15 +509,7 @@ const artistPage = cached(30 * MINUTE, async (key): Promise<ArtistPage> => {
   if (more.length) items = more;
   const banner = (header?.thumbnail?.contents ?? header?.thumbnail ?? [])[0]?.url;
   const name = text(header?.title);
-  const tracks = byPlays(
-    uniqueTracks(
-      items.map((i) => {
-        const track = toTrack(i, "song");
-        const plays = playsOf(i);
-        return track && plays ? { ...track, plays } : track;
-      }),
-    ),
-  ).slice(0, MAX_HITS);
+  const tracks = shelfSongs(items).slice(0, MAX_HITS);
   if (!name && !tracks.length) throw new HttpError(404, msg("artistNotFound"));
   // The header's "Radio" button: the same mix YouTube lists among the artist's results ("Mix - Name").
   const mixId = header?.start_radio_button?.endpoint?.payload?.playlistId;
@@ -1000,14 +1004,24 @@ async function moodSections(lang: Lang): Promise<HomeSection[]> {
 const CHART_ARTISTS = 12;
 const SONGS_EACH = 3;
 
+/**
+ * An artist's top songs from the artist page's own shelf alone: the Home's charts need no more. The full page (artist)
+ * also reads the whole ranking, every album, live videos, related artists and MusicBrainz, a dozen requests each.
+ */
+const topSongs = cached(30 * MINUTE, async (key): Promise<Track[]> => {
+  const { lang, id } = parseKey(key);
+  const page = await withClient((yt) => yt.music.getArtist(id), lang);
+  return shelfSongs(itemsOf(page.sections.find((s) => s.type === "MusicShelf")));
+});
+
 /** The most played songs of these artists, in their order: every artist's first song, then their second... */
 async function songsOfArtists(cards: ArtistCard[], lang: Lang): Promise<Track[]> {
   const lists: Track[][] = [];
   const top = cards.slice(0, CHART_ARTISTS);
   // A few pages at a time: YouTube doesn't like a burst.
   for (let i = 0; i < top.length; i += 4) {
-    const got = await Promise.allSettled(top.slice(i, i + 4).map((c) => artist(c.id, lang)));
-    lists.push(...got.map((r) => (r.status === "fulfilled" ? r.value.tracks.slice(0, SONGS_EACH) : [])));
+    const got = await Promise.allSettled(top.slice(i, i + 4).map((c) => topSongs(keyOf(lang, c.id))));
+    lists.push(...got.map((r) => (r.status === "fulfilled" ? r.value.slice(0, SONGS_EACH) : [])));
   }
   return uniqueTracks(roundRobin(lists));
 }
