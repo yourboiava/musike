@@ -486,7 +486,7 @@ export const it: Messages = {
   search: {
     title: "Cerca",
     inputLabel: "Cerca brani, artisti, video o incolla un link di YouTube",
-    placeholder: "Brani, artisti o un link YouTube",
+    placeholder: "Cerca",
     clear: "Cancella ricerca",
     searchSeparately: (n) => `Cerca ${count(n, "brano", "brani")} separatamente`,
     resultType: "Tipo di risultato",

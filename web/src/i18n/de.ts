@@ -489,7 +489,7 @@ export const de: Messages = {
   search: {
     title: "Suche",
     inputLabel: "Songs, Künstler, Videos suchen oder YouTube-Link einfügen",
-    placeholder: "Songs, Künstler oder ein YouTube-Link",
+    placeholder: "Suchen",
     clear: "Suche löschen",
     searchSeparately: (n) => `${n} Songs einzeln suchen`,
     resultType: "Ergebnistyp",

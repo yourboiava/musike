@@ -489,7 +489,7 @@ export const fr: Messages = {
   search: {
     title: "Rechercher",
     inputLabel: "Recherche des morceaux, artistes, vidéos ou colle un lien YouTube",
-    placeholder: "Morceaux, artistes ou lien YouTube",
+    placeholder: "Rechercher",
     clear: "Effacer la recherche",
     searchSeparately: (n) => `Rechercher ${n} morceaux séparément`,
     resultType: "Type de résultat",

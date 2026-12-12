@@ -493,7 +493,7 @@ export const en = {
   search: {
     title: "Search",
     inputLabel: "Search songs, artists, videos or paste a YouTube link",
-    placeholder: "Songs, artists or a YouTube link",
+    placeholder: "Search",
     clear: "Clear search",
     searchSeparately: (n: number) => `Search ${n} songs separately`,
     resultType: "Result type",

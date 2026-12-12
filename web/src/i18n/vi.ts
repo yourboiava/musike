@@ -229,7 +229,7 @@ export const vi: Translation = {
   search: {
     title: "Tìm kiếm",
     inputLabel: "Tìm bài hát, nghệ sĩ, video hoặc dán liên kết YouTube",
-    placeholder: "Bài hát, nghệ sĩ hoặc liên kết YouTube",
+    placeholder: "Tìm kiếm",
     clear: "Xóa tìm kiếm",
     searchSeparately: (n) => `Tìm riêng ${n} bài hát`,
     resultType: "Loại kết quả",
