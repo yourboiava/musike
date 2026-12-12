@@ -490,26 +490,38 @@ const shelfSongs = (items: any[]): Track[] =>
     ),
   );
 
+/** An artist's songs, most played first: the page's shelf shows 5, its "show all" link is a playlist with them all. */
+async function rankedSongs(page: any, lang: Lang): Promise<Track[]> {
+  const shelf: any = page.sections.find((s: any) => s.type === "MusicShelf");
+  const fullList = shelf?.endpoint?.payload?.browseId;
+  const more = typeof fullList === "string" && fullList.startsWith("VL") ? await playlistItems(fullList, MAX_HITS * 2, lang) : [];
+  return shelfSongs(more.length ? more : itemsOf(shelf)).slice(0, MAX_HITS);
+}
+
+const artistSongsOf = cached(30 * MINUTE, async (key): Promise<Track[]> => {
+  const { lang, id } = parseKey(key);
+  return rankedSongs(await withClient((yt) => yt.music.getArtist(id), lang), lang);
+});
+/**
+ * The same songs as the artist's page, without the rest of it (albums, live videos, related artists, MusicBrainz):
+ * for "Discover your artists", which reads only these.
+ */
+export const artistSongs = (id: string, lang: Lang) => artistSongsOf(keyOf(lang, id));
+
 const artistPage = cached(30 * MINUTE, async (key): Promise<ArtistPage> => {
   const { lang, id } = parseKey(key);
   const page = await withClient((yt) => yt.music.getArtist(id), lang).catch(() => {
     throw new HttpError(502, msg("artistUnavailable"));
   });
   const header: any = page.header;
-  const shelf: any = page.sections.find((s) => s.type === "MusicShelf");
   // Album shelves are told apart by what they hold, not by their (translated) titles: albums come first, then singles.
   const releaseShelves: any[] = page.sections.filter((s: any) => itemsOf(s).some((i) => i.item_type === "album"));
-  let items: any[] = itemsOf(shelf);
-  // The shelf shows 5; its "show all" link is a playlist with the full ranking.
-  const fullList = shelf?.endpoint?.payload?.browseId;
-  const [more, albums] = await Promise.all([
-    typeof fullList === "string" && fullList.startsWith("VL") ? playlistItems(fullList, MAX_HITS * 2, lang) : Promise.resolve([]),
+  const [tracks, albums] = await Promise.all([
+    rankedSongs(page, lang),
     releaseShelves[0] ? allAlbums(releaseShelves[0], lang) : Promise.resolve([]),
   ]);
-  if (more.length) items = more;
   const banner = (header?.thumbnail?.contents ?? header?.thumbnail ?? [])[0]?.url;
   const name = text(header?.title);
-  const tracks = shelfSongs(items).slice(0, MAX_HITS);
   if (!name && !tracks.length) throw new HttpError(404, msg("artistNotFound"));
   // The header's "Radio" button: the same mix YouTube lists among the artist's results ("Mix - Name").
   const mixId = header?.start_radio_button?.endpoint?.payload?.playlistId;

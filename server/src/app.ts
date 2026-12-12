@@ -20,6 +20,7 @@ import {
   album,
   ARTIST_ID,
   artist,
+  artistSongs,
   artistVideos,
   GENRE_ID,
   genre,
@@ -716,7 +717,7 @@ export async function startServer(opts: StartOptions = {}): Promise<RunningServe
     const tracks = await yourArtistsMix(
       String(req.user?.id ?? DEFAULT_USER),
       { plays: plays.map((p) => ({ track: p.track, count: p.count })), artists: l.artists },
-      (id) => artist(id, lang),
+      (id) => artistSongs(id, lang).then((tracks) => ({ tracks })),
       dailyShelf,
     ).catch(() => []);
     return { tracks };

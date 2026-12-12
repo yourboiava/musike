@@ -7,6 +7,7 @@ import {
   album as albumPage,
   ALBUM_ID,
   artist as artistPage,
+  artistSongs,
   artistVideos,
   ARTIST_ID,
   GENRE_ID,
@@ -232,7 +233,7 @@ function phoneApi(lib: library.LibraryStore, keys: EngineKeys = PHONE_KEYS): Mus
     call(async () => {
       const [l, plays] = await Promise.all([lib.getLibraryLite(), lib.topPlays(0, YOUR_ARTISTS_PLAYS)]);
       const lang = getLang();
-      return yourArtistsMix(keys.who, { plays: plays.map((p) => ({ track: p.track, count: p.count })), artists: l.artists }, (id) => artistPage(id, lang), yours).catch(
+      return yourArtistsMix(keys.who, { plays: plays.map((p) => ({ track: p.track, count: p.count })), artists: l.artists }, (id) => artistSongs(id, lang).then((tracks) => ({ tracks })), yours).catch(
         () => [],
       );
     }, signal),
