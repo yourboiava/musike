@@ -129,10 +129,11 @@ let reach: { ok: boolean; at: number } | null = null;
 let reaching: Promise<boolean> | null = null;
 
 /**
- * Whether this server reaches YouTube. Its last answer straight away (checked again in the background once a minute
- * old), so the health check stays quick; only the very first waits for it.
+ * Whether this server reaches YouTube, as last checked; undefined before the first check ends. Never waited for: the
+ * health check stays quick (the phones give up on it after 3 s, and a check of YouTube may take 4). Checked again in
+ * the background once the answer is a minute old.
  */
-function reachesYoutube(): Promise<boolean> {
+function reachesYoutube(): boolean | undefined {
   const fresh = reach && Date.now() - reach.at < REACH_TTL_MS;
   if (!fresh) {
     reaching ??= fetch("https://www.youtube.com/generate_204", { method: "HEAD", signal: AbortSignal.timeout(REACH_TIMEOUT_MS) })
@@ -143,7 +144,7 @@ function reachesYoutube(): Promise<boolean> {
       })
       .finally(() => (reaching = null));
   }
-  return reach ? Promise.resolve(reach.ok) : reaching!;
+  return reach?.ok;
 }
 
 /** A track the stream route plays: a YouTube one, or a music file on the server ("srv:..."). */
@@ -432,7 +433,7 @@ export async function startServer(opts: StartOptions = {}): Promise<RunningServe
   };
 
   // youtube: whether the server itself reaches YouTube (up, but its internet or VPN down: only its files play).
-  app.get("/api/health", async () => ({ ok: true, youtube: await reachesYoutube() }));
+  app.get("/api/health", async () => ({ ok: true, youtube: reachesYoutube() }));
 
   // `lang`: MUSIKAVA_LANG, for the phone connecting (the web app served here reads it from the page).
   app.get("/api/auth/status", async (req) =>
