@@ -39,3 +39,11 @@ test("a file gone from the server is gone; online, the rest streams", () => {
   assert.equal(availability("srv:CCCCCCCCCCCCCCCC", state({ server: null })), "ok");
   assert.equal(availability("BBBBBBBBBBB", state({ missing: () => true })), "ok");
 });
+
+test("a server out of reach: YouTube still plays from the device, the server's files don't", () => {
+  const down = { serverUp: false, youtube: false };
+  assert.equal(availability("BBBBBBBBBBB", state(down)), "ok");
+  assert.equal(availability("srv:AAAAAAAAAAAAAAAA", state(down)), "offline");
+  assert.equal(availability("srv:AAAAAAAAAAAAAAAA", state({ ...down, downloaded: () => true })), "ok");
+  assert.equal(availability("BBBBBBBBBBB", state({ ...down, online: false })), "offline");
+});

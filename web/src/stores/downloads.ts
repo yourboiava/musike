@@ -233,8 +233,13 @@ export const useHasOffline = () => {
   return here || server;
 };
 
-/** The network as the player sees it: the phone's link to its server, else the browser's. */
-export const isOnline = () => (link ? link.online : navigator.onLine);
+/**
+ * The device's own network. With it YouTube plays even when the server is out of reach (the phone streams from
+ * YouTube itself, as on its own); only the server's files need the server.
+ */
+export const isOnline = () => navigator.onLine;
+/** false: connected to a server that is out of reach right now. */
+const serverUp = () => (link ? link.online : true);
 
 /** Whether the server reaches YouTube; undefined where there's no server, or before it has said. */
 const useReach = create<{ youtube: boolean | undefined }>(() => ({ youtube: undefined }));
@@ -245,7 +250,7 @@ function watchReach() {
   const ask = api.reachesYoutube?.bind(api);
   if (!ask) return;
   const check = () => {
-    if (document.hidden || !isOnline()) return;
+    if (document.hidden || !isOnline() || !serverUp()) return;
     // No answer: the server is out of reach, which the link already says; what it said last stays.
     ask().then((youtube) => useReach.setState({ youtube }), () => {});
   };
@@ -266,6 +271,7 @@ export function availableNow(id: string): Availability {
   const files = useServerFiles.getState().files;
   return availability(id, {
     online: isOnline(),
+    serverUp: serverUp(),
     downloaded: (x) => !!d.entries[x] && d.folderOk && !d.missing.has(x),
     missing: (x) => d.missing.has(x),
     personal: new Set(isPersonal(id) && d.personal.some((f) => PERSONAL + f.uri === id) ? [id] : []),
@@ -275,24 +281,27 @@ export function availableNow(id: string): Availability {
   });
 }
 
-function useOnline(): boolean {
-  const [online, setOnline] = useState(() => (link ? link.online : navigator.onLine));
+/** The device's network and, connected to a server, whether it answers: "online" and "up" as one key, to re-render on either. */
+function useOnline(): { online: boolean; up: boolean } {
+  const read = () => `${isOnline() ? 1 : 0}${serverUp() ? 1 : 0}`;
+  const [key, setKey] = useState(read);
   useEffect(() => {
-    const now = () => setOnline(link ? link.online : navigator.onLine);
-    if (link) return link.subscribe(now);
+    const now = () => setKey(read());
+    const off = link?.subscribe(now);
     window.addEventListener("online", now);
     window.addEventListener("offline", now);
     return () => {
+      off?.();
       window.removeEventListener("online", now);
       window.removeEventListener("offline", now);
     };
   }, []);
-  return online;
+  return { online: key[0] === "1", up: key[1] === "1" };
 }
 
 /** Whether a track in a list plays here and now (lib/availability.ts): a row that can't is grey and doesn't play. */
 export function useAvailability(id: string): Availability {
-  const online = useOnline();
+  const { online, up } = useOnline();
   const here = useDownloads((s) => (s.entries[id] && s.folderOk && !s.missing.has(id) ? 1 : s.missing.has(id) ? 2 : 0));
   const own = useDownloads((s) => (isPersonal(id) ? s.personal.some((f) => PERSONAL + f.uri === id) : false));
   const known = useServerFiles((s) => (s.files ? s.files.some((f) => f.id === id) : null));
@@ -302,6 +311,7 @@ export function useAvailability(id: string): Availability {
     youtube,
     saved: new Set(saved ? [id] : []),
     online,
+    serverUp: up,
     downloaded: () => here === 1,
     missing: () => here === 2,
     personal: new Set(own ? [id] : []),

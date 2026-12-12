@@ -6,7 +6,10 @@
 export type Availability = "ok" | "gone" | "offline";
 
 export interface AvailabilityState {
+  /** The device's own network: with it, YouTube plays from the device itself, with or without its server. */
   online: boolean;
+  /** false: connected to a server that is out of reach right now (its files can't play, YouTube still can). */
+  serverUp?: boolean;
   /** Downloaded here and still there. */
   downloaded(id: string): boolean;
   /** Downloaded here once, deleted by hand since. */
@@ -25,7 +28,11 @@ export function availability(id: string, s: AvailabilityState): Availability {
   if (id.startsWith("local:")) return s.personal.has(id) ? "ok" : "gone";
   if (s.downloaded(id)) return "ok";
   if (!s.online) return s.missing(id) ? "gone" : "offline";
-  if (id.startsWith("srv:")) return s.server && !s.server.has(id) ? "gone" : "ok";
-  if (s.youtube === false && !s.saved?.has(id)) return s.missing(id) ? "gone" : "offline";
+  if (id.startsWith("srv:")) {
+    if (s.serverUp === false) return "offline";
+    return s.server && !s.server.has(id) ? "gone" : "ok";
+  }
+  // The server's own reach matters only while it answers: out of reach, the device goes to YouTube itself.
+  if (s.serverUp !== false && s.youtube === false && !s.saved?.has(id)) return s.missing(id) ? "gone" : "offline";
   return "ok";
 }
