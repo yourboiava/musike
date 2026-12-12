@@ -1,5 +1,5 @@
 import { Capacitor } from "@capacitor/core";
-import { ArrowSquareOutIcon, CaretRightIcon, DownloadSimpleIcon } from "@phosphor-icons/react";
+import { ArrowClockwiseIcon, ArrowSquareOutIcon, CaretRightIcon, DownloadSimpleIcon } from "@phosphor-icons/react";
 import { useEffect, useState } from "react";
 import { Modal } from "./Modal";
 import { isNewer, RELEASES_PAGE } from "../../../server/src/appReleases";
@@ -47,6 +47,7 @@ async function downloadFile(f: AppFile, p: AppPlatform) {
 }
 
 const CHECK_MS = 3 * 3600_000;
+const POLL_MS = 3000;
 const LATER_KEY = "musikava:updateLater";
 
 /**
@@ -121,15 +122,41 @@ export function AppUpdateSection() {
   const [files, setFiles] = useState<AppFiles | null>(null);
   const [busy, setBusy] = useState<AppPlatform | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [checking, setChecking] = useState(false);
   useEffect(() => {
     const ctl = new AbortController();
     api.appUpdates(ctl.signal).then(setFiles, () => setFiles(null));
     return () => ctl.abort();
   }, []);
+  // While the server checks and downloads: asked back every few seconds, then the list it now keeps.
+  useEffect(() => {
+    if (!checking || !api.checkAppUpdates) return;
+    const every = setInterval(() => {
+      api.checkAppUpdates!(false).then(
+        (r) => {
+          if (r.checking) return;
+          setChecking(false);
+          api.appUpdates().then(setFiles, () => {});
+        },
+        (e: unknown) => {
+          setChecking(false);
+          setError(e instanceof Error ? e.message : String(e));
+        },
+      );
+    }, POLL_MS);
+    return () => clearInterval(every);
+  }, [checking]);
   if (!files) return null;
 
   const mine = thisApp();
   const github = Object.values(files).some((f) => f?.url);
+  const checkNow = () => {
+    setError(null);
+    api.checkAppUpdates!(true).then(
+      () => setChecking(true),
+      (e: unknown) => setError(e instanceof Error ? e.message : String(e)),
+    );
+  };
   const download = async (p: AppPlatform) => {
     const f = files[p];
     if (!f) return;
@@ -192,6 +219,17 @@ export function AppUpdateSection() {
       <p className="text-xs text-fg-2">
         {github ? t.appUpdate.bodyGithub : t.appUpdate.body}
       </p>
+      {!github && api.checkAppUpdates && (
+        <button
+          type="button"
+          disabled={checking}
+          onClick={checkNow}
+          className="flex h-9 items-center gap-1.5 self-start rounded-full bg-surface-3 px-3.5 text-sm font-medium ring-1 ring-line hover:bg-surface-4 disabled:opacity-60"
+        >
+          <ArrowClockwiseIcon size={16} weight="bold" className={checking ? "animate-spin" : undefined} />
+          {checking ? t.appUpdate.checking : t.appUpdate.checkNow}
+        </button>
+      )}
       {mine && (
         <div className="flex flex-col rounded-[16px] bg-surface-1 ring-1 ring-line">
           <div className="flex flex-wrap items-baseline justify-between gap-x-3 px-3 pt-2.5 text-xs text-fg-2">

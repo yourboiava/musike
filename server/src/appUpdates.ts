@@ -123,6 +123,12 @@ export function appUpdates(
       const f = read()[p];
       return f ? { file: path.join(dir, f.name), name: f.name.slice(p.length + 1), size: f.size } : null;
     },
+    /** Settings > Update the app, "Check now": a check started at once (none if one runs), without waiting for it. */
+    checkNow(): void {
+      void check();
+    },
+    /** A check (and its downloads) still going. */
+    checking: () => running,
     /** Checks now and every few hours; returns the stop. */
     keep(): () => void {
       const first = setTimeout(() => void check(), 20_000);

@@ -678,6 +678,8 @@ export const en = {
   },
 
   appUpdate: {
+    checkNow: "Check now",
+    checking: "Checking and downloading...",
     title: "Update the app",
     download: "Download",
     ios: "The IPA isn't signed: install it with AltStore or Sideloadly.",

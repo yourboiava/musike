@@ -208,6 +208,7 @@ export function httpBackend(opts: HttpBackendOptions) {
     profileSettings: (signal?: AbortSignal) => request<ProfileSettings>("/api/profile/settings", { signal }),
     setProfileSettings: (patch: Partial<ProfileSettings>) => request<ProfileSettings>("/api/profile/settings", { method: "PUT", json: patch }),
     appUpdates: (signal?: AbortSignal) => request<AppFiles>("/api/app/updates", { signal }),
+    checkAppUpdates: (start: boolean) => request<{ checking: boolean }>("/api/app/updates/check", start ? { method: "POST" } : {}),
     appUpdateUrl: (platform: AppPlatform) =>
       request<{ path: string }>(`/api/app/updates/${platform}/link`, { method: "POST" }).then((r) => `${opts.base}${r.path}`),
     files: {

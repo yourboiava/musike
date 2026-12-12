@@ -670,6 +670,8 @@ export const it: Messages = {
   },
 
   appUpdate: {
+    checkNow: "Controlla ora",
+    checking: "Controllo e scarico...",
     title: "Aggiorna app",
     download: "Scarica",
     ios: "L'IPA non è firmata: si installa con AltStore o Sideloadly.",

@@ -365,6 +365,8 @@ export const vi: Translation = {
   },
 
   appUpdate: {
+    checkNow: "Kiểm tra ngay",
+    checking: "Đang kiểm tra và tải xuống...",
     title: "Cập nhật ứng dụng",
     download: "Tải xuống",
     ios: "IPA chưa được ký: cài bằng AltStore hoặc Sideloadly.",

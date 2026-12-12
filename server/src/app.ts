@@ -824,6 +824,13 @@ export async function startServer(opts: StartOptions = {}): Promise<RunningServe
   // A server that keeps the files hands them out; one that doesn't (the desktop app's own) links to the release.
   const keepsUpdates = !!config.updateRepo && !opts.portFallback;
   app.get("/api/app/updates", async () => (keepsUpdates || !config.updateRepo ? updates.files() : updates.links()));
+  // "Check now" in Settings: the server asks GitHub at once and downloads what's new; the page asks back until done.
+  app.post("/api/app/updates/check", async () => {
+    if (!keepsUpdates) throw new HttpError(404, msg("noAppUpdate"));
+    updates.checkNow();
+    return { checking: true };
+  });
+  app.get("/api/app/updates/check", async () => ({ checking: keepsUpdates && updates.checking() }));
   app.post("/api/app/updates/:platform/link", async (req) => {
     const { platform } = req.params as { platform: string };
     if (!isPlatform(platform) || !updates.pathOf(platform)) throw new HttpError(404, msg("noAppUpdate"));

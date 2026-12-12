@@ -412,6 +412,8 @@ export interface MusikavaApi {
   appUpdates(signal?: AbortSignal): Promise<AppFiles | null>;
   /** A link to that file the system's browser can open (signed: it has no session). */
   appUpdateUrl(platform: AppPlatform): Promise<string>;
+  /** Only a server that keeps the builds: start a check now (start) or ask whether it's still going. */
+  checkAppUpdates?(start: boolean): Promise<{ checking: boolean }>;
   profileSettings(signal?: AbortSignal): Promise<ProfileSettings>;
   setProfileSettings(patch: Partial<ProfileSettings>): Promise<ProfileSettings>;
   /** Music files on the server (server/src/serverFiles.ts): only a Musikava server has them, and only when set up. */

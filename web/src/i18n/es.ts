@@ -673,6 +673,8 @@ export const es: Messages = {
   },
 
   appUpdate: {
+    checkNow: "Comprobar ahora",
+    checking: "Comprobando y descargando...",
     title: "Actualizar la app",
     download: "Descargar",
     ios: "El IPA no está firmado: instálalo con AltStore o Sideloadly.",
