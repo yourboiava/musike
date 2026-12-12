@@ -62,6 +62,7 @@ export const useAuth = create<AuthState>((set, get) => {
     user: null,
 
     load: async () => {
+      const asked = performance.now();
       try {
         const s = await api.authStatus();
         serverLang(s.lang);
@@ -69,6 +70,9 @@ export const useAuth = create<AuthState>((set, get) => {
       } catch {
         // Server unreachable: open the app, which says so where it matters.
         set({ status: "ready", enabled: false });
+      } finally {
+        // Where a slow start goes, in the exported log: the page's own loading, then the wait for the sign-in state.
+        console.info(`[start] page ${Math.round(asked)} ms, sign-in state ${Math.round(performance.now() - asked)} ms`);
       }
     },
 

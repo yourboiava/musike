@@ -18,7 +18,9 @@ const MAX_ENTRIES = 3000;
 const MAX_CHARS = 2000;
 const SAVE_DELAY_MS = 2000;
 
-let entries: LogEntry[] = load();
+/** This session's lines. The saved ones (the last 24 hours, up to megabytes) join them at the first save, not at startup. */
+let entries: LogEntry[] = [];
+let savedRead = false;
 let timer: ReturnType<typeof setTimeout> | null = null;
 
 function load(): LogEntry[] {
@@ -32,6 +34,10 @@ function load(): LogEntry[] {
 
 function save() {
   timer = null;
+  if (!savedRead) {
+    savedRead = true;
+    entries = [...load(), ...entries];
+  }
   entries = entries.filter((e) => Date.now() - e.at < KEEP_MS).slice(-MAX_ENTRIES);
   try {
     localStorage.setItem(KEY, JSON.stringify(entries));

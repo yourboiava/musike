@@ -682,7 +682,7 @@ export function offlineCapable({ url, server, phone }: Options) {
   }
 
   // Signed in or not: offline, as the server said last time.
-  api.authStatus = either(
+  const askAuth = either(
     async () => {
       const s = await server.authStatus();
       try {
@@ -699,6 +699,22 @@ export function offlineCapable({ url, server, phone }: Options) {
     START_TIMEOUT_MS,
     "gone",
   );
+  // The app opens at once on what the server said last time, when that let it open (no accounts, or signed in): a
+  // server slow or out of reach no longer holds a blank screen for seconds. The server is asked meanwhile; saying
+  // otherwise (another user, signed out, a new password wanted, accounts turned on or off), the app starts again on
+  // its answer. A sign-in or a new password to set waits for the server, as before.
+  api.authStatus = async () => {
+    const kept = readJson<AuthStatus | null>(AUTH_KEY, null);
+    const opens = !!kept && (!kept.enabled || (!!kept.user && !kept.user.mustChangePassword));
+    if (!kept || !opens) return askAuth();
+    void askAuth().then(
+      (s) => {
+        if (s.enabled !== kept.enabled || s.user?.id !== kept.user?.id || !!s.user?.mustChangePassword) location.reload();
+      },
+      () => {},
+    );
+    return kept;
+  };
 
   // Signing out: what was kept for this account goes.
   api.logout = async () => {
