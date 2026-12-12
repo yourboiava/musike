@@ -1,6 +1,6 @@
 import { ClockCounterClockwiseIcon, HeartIcon, MagnifyingGlassIcon, PlayIcon } from "@phosphor-icons/react";
 import { ReplayCards } from "../components/ReplayCards";
-import { useLayoutEffect, useRef, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { Link, useNavigate } from "react-router";
 import { Artwork } from "../components/Artwork";
 import { LogoMark } from "../components/Brand";
@@ -126,8 +126,19 @@ function DiscoverRow({ weekly, daily, tiles }: { weekly: TileSection | null; dai
   );
 }
 
+/**
+ * How long the row waits for the mixes. On a phone without its server they take a minute or more (genres from
+ * MusicBrainz, a dozen radios): the rest shows meanwhile, and the mixes come in front when they're ready.
+ */
+const MIX_WAIT_MS = 3000;
+
 function DiscoverSections() {
   const lang = useI18n((s) => s.lang);
+  const [mixWaitOver, setMixWaitOver] = useState(false);
+  useEffect(() => {
+    const timer = window.setTimeout(() => setMixWaitOver(true), MIX_WAIT_MS);
+    return () => window.clearTimeout(timer);
+  }, []);
   const t = useT();
   const feed = useRemote<HomeFeed>(`home:${lang}`, (signal) => api.home(signal));
   const mix = useRemote<HomeSection | null>(`weekly-mix:${lang}`, (signal) => api.weeklyMix(signal));
@@ -138,8 +149,9 @@ function DiscoverSections() {
   const dailyMixes = useRemote<DailyMixSection[]>(`daily-mixes:${lang}`, (signal) => api.dailyMixes(signal));
   const daily = dailyMixes.status === "ok" ? dailyMixes.data : [];
 
-  // The row waits for the mixes too: added in front later, scroll snap would keep the old first tile in view.
-  if (feed.status === "loading" || mix.status === "loading" || dailyMixes.status === "loading") {
+  // The row waits a little for the mixes too: added in front later, scroll snap would keep the old first tile in view.
+  const mixesLoading = mix.status === "loading" || dailyMixes.status === "loading";
+  if (feed.status === "loading" || (mixesLoading && !mixWaitOver)) {
     return (
       <div className="flex flex-col gap-3">
         <h2 className="px-4 text-xl font-semibold tracking-tight md:px-6">{t.home.discover}</h2>
@@ -158,7 +170,10 @@ function DiscoverSections() {
 
   return (
     <>
-      {(weekly || daily.length > 0 || tiles.length > 0) && <DiscoverRow weekly={weekly} daily={daily} tiles={tiles} />}
+      {(weekly || daily.length > 0 || tiles.length > 0) && (
+        // Mixes arriving after the row: a new row, so it starts from the first of them, not the old first tile.
+        <DiscoverRow key={`${weekly ? 1 : 0}:${daily.length}`} weekly={weekly} daily={daily} tiles={tiles} />
+      )}
       {feed.status === "error" && (
         <p className="flex items-center gap-3 px-4 text-sm text-fg-2 md:px-6">
           {feed.message}
