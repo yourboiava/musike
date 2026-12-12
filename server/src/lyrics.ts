@@ -37,7 +37,7 @@ export interface LyricsRequest {
 
 const ENDPOINT = "https://lrclib.net/api";
 /** LRCLIB asks every client to identify itself: https://lrclib.net/docs */
-const USER_AGENT = "Musikava/1.1.0 (https://github.com/yourboiava/musikava)";
+const USER_AGENT = "Musikava/1.1.1 (https://github.com/yourboiava/musikava)";
 const TIMEOUT_MS = 7000;
 const CACHE_MS = 24 * 60 * 60 * 1000;
 const CACHE_MAX = 400;

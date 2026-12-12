@@ -1,7 +1,7 @@
 {
   "name": "musikava-desktop-lite",
   "productName": "Musikava Lite",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "description": "Musikava for Windows, light: a Tauri shell over the system's WebView2.",
   "private": true,
   "type": "module",

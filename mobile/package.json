@@ -1,7 +1,7 @@
 {
   "name": "@musikava/mobile",
   "private": true,
-  "version": "1.1.0",
+  "version": "1.1.1",
   "description": "Musikava for Android: the web app with the server's work done on the phone (Capacitor).",
   "type": "module",
   "scripts": {
