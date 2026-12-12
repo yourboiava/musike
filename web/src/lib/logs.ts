@@ -13,9 +13,12 @@ export interface LogEntry {
 
 const KEY = "musikava:logs";
 const KEEP_MS = 24 * 60 * 60_000;
-/** Ceilings that keep localStorage small: the oldest lines go first, long ones are cut. */
-const MAX_ENTRIES = 3000;
-const MAX_CHARS = 2000;
+/**
+ * Ceilings that keep localStorage small (about a million characters at most, of the page's five): the oldest lines go
+ * first, long ones are cut. The offline queue lives there too, and a full storage would lose its changes.
+ */
+const MAX_ENTRIES = 1000;
+const MAX_CHARS = 1000;
 const SAVE_DELAY_MS = 2000;
 
 /** This session's lines. The saved ones (the last 24 hours, up to megabytes) join them at the first save, not at startup. */

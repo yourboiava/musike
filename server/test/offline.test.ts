@@ -7,10 +7,16 @@ import { after, test } from "node:test";
 
 // Just enough of a browser for the module and the stores it imports.
 const store = new Map<string, string>();
+/** The page's storage limit, in characters (a browser's is about five million): set low by the test that fills it. */
+let quota = Infinity;
+const used = () => [...store].reduce((n, [k, v]) => n + k.length + v.length, 0);
 Object.assign(globalThis, {
   localStorage: {
     getItem: (k: string) => store.get(k) ?? null,
-    setItem: (k: string, v: string) => void store.set(k, String(v)),
+    setItem: (k: string, v: string) => {
+      if (used() - (store.get(k)?.length ?? 0) + String(v).length > quota) throw new Error("QuotaExceededError");
+      store.set(k, String(v));
+    },
     removeItem: (k: string) => void store.delete(k),
     get length() {
       return store.size;
@@ -92,4 +98,18 @@ test("server out of reach: catalog from the phone, sign-in state as last time, c
   } finally {
     health.close();
   }
+});
+
+test("storage full: a change made offline is kept, the saved log goes instead", async () => {
+  store.clear();
+  store.set("musikava:logs", "x".repeat(9_900));
+  quota = 10_000;
+  const down = new Proxy({} as Record<string, unknown>, { get: () => async () => Promise.reject(new ApiError(0, "network")) });
+  const phone = () => new Proxy({} as Record<string, unknown>, { get: () => async () => null });
+  const link = offlineCapable({ url: "http://127.0.0.1:9", server: down as never, phone: phone as never });
+  await link.api.search("song", "song");
+  await link.api.addFavorite(track);
+  assert.equal(link.link.pending, 1, "the change is in the queue");
+  assert.equal(store.has("musikava:logs"), false);
+  quota = Infinity;
 });

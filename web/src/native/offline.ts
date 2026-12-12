@@ -256,10 +256,17 @@ export function offlineCapable({ url, server, phone }: Options) {
 
   const queued = (): Change[] => readJson<Change[]>(QUEUE_KEY, []);
   const keep = (changes: Change[]) => {
+    const text = JSON.stringify(changes.slice(-MAX_QUEUED));
     try {
-      localStorage.setItem(QUEUE_KEY, JSON.stringify(changes.slice(-MAX_QUEUED)));
+      localStorage.setItem(QUEUE_KEY, text);
     } catch {
-      /* full: the oldest go first next time */
+      // Storage full: the device's saved log (lib/logs.ts, the same key) goes rather than a change made offline.
+      try {
+        localStorage.removeItem("musikava:logs");
+        localStorage.setItem(QUEUE_KEY, text);
+      } catch {
+        console.error("Offline changes not kept: storage full");
+      }
     }
     changed();
   };
